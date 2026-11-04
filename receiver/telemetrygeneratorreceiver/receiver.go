@@ -147,11 +147,18 @@ func (r *telemetryGeneratorReceiver) Start(_ context.Context, _ component.Host) 
 // and r.cancelFunc must already be initialized — Start does this
 // before reaching here so blitz and the ticker share one
 // cancellation handle.
+//
+// The loop wakes every tickInterval and emits the payloads the pacer
+// says are due, so the configured rate is not limited by timer
+// resolution. The first payload is emitted immediately on start.
 func (r *telemetryGeneratorReceiver) startTicker() {
 	go func() {
 		defer close(r.doneChan)
 
-		ticker := time.NewTicker(time.Second / time.Duration(r.cfg.PayloadsPerSecond))
+		// The pacer's clock starts before the ticker's, so each tick sees
+		// at least the time its payloads came due.
+		p := newPacer(r.cfg.PayloadsPerSecond, time.Now())
+		ticker := time.NewTicker(tickInterval(r.cfg.PayloadsPerSecond))
 		defer ticker.Stop()
 
 		if err := r.producer.produce(); err != nil {
@@ -162,8 +169,13 @@ func (r *telemetryGeneratorReceiver) startTicker() {
 			case <-r.ctx.Done():
 				return
 			case <-ticker.C:
-				if err := r.producer.produce(); err != nil {
-					r.logger.Error("Error generating telemetry", zap.Error(err))
+				for n := p.due(time.Now()); n > 0; n-- {
+					if r.ctx.Err() != nil {
+						return
+					}
+					if err := r.producer.produce(); err != nil {
+						r.logger.Error("Error generating telemetry", zap.Error(err))
+					}
 				}
 			}
 		}

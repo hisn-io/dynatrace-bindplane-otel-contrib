@@ -9,7 +9,7 @@ This receiver is used to generate synthetic telemetry for testing and configurat
 ## Configuration for all generators
 | Field                | Type      | Default   | Required | Description |
 |----------------------|-----------|-----------|----------|-------------|
-| payloads_per_second  |  int      |     `1`   | `false`  | The number of payloads this receiver will generate per second.|
+| payloads_per_second  |  int      |     `1`   | `false`  | The number of payloads this receiver will generate per second. Up to 100 per second, payloads are emitted one at a time; above that, the payloads due are emitted together every 10 ms.|
 | generators           |  list     |           | `true`   | A list of generators to use.|
 ### Common Generator Configuration
 | Field                | Type      | Default          | Required | Description  |
