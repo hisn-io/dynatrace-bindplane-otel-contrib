@@ -43,6 +43,11 @@ const (
 
 	// stdlib default is 0 (no timeout), best practice is to set a timeout
 	defaultHTTPResponseHeaderTimeout = 10 * time.Second
+
+	// stdlib default is 0 (no health check), which keeps using a connection
+	// whose peer silently went away until the kernel gives up on it
+	defaultHTTP2ReadIdleTimeout = 30 * time.Second
+	defaultHTTP2PingTimeout     = 15 * time.Second
 )
 
 // createDefaultConfig creates the default configuration for the exporter.
@@ -62,6 +67,8 @@ func createDefaultConfig() component.Config {
 		LogErroredPayloads:        false,
 		ValidateLogTypes:          false,
 		HTTPResponseHeaderTimeout: defaultHTTPResponseHeaderTimeout,
+		HTTP2ReadIdleTimeout:      defaultHTTP2ReadIdleTimeout,
+		HTTP2PingTimeout:          defaultHTTP2PingTimeout,
 	}
 }
 

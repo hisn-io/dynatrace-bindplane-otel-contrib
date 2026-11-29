@@ -106,6 +106,36 @@ func newHTTPExporter(cfg *Config, params exporter.Settings, telemetry *metadata.
 	}, nil
 }
 
+// newHTTPTransport creates the transport used to send requests to Chronicle.
+func newHTTPTransport(cfg *Config) *http.Transport {
+	transport := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          defaultHTTPClientMaxIdleConns,
+		MaxIdleConnsPerHost:   defaultHTTPClientMaxIdleConnsPerHost,
+		IdleConnTimeout:       defaultHTTPClientIdleConnTimeout,
+		TLSHandshakeTimeout:   defaultHTTPClientTLSHandshakeTimeout,
+		ExpectContinueTimeout: defaultHTTPClientExpectContinueTimeout,
+		ResponseHeaderTimeout: cfg.HTTPResponseHeaderTimeout,
+	}
+
+	// ResponseHeaderTimeout only fails the request, it leaves the HTTP/2
+	// connection in the pool. If the peer went away without a FIN or RST
+	// reaching us, every following request is sent on the same dead connection
+	// until the kernel gives up retransmitting, which takes about 15 minutes
+	// with Linux defaults. The health check pings a connection that received
+	// nothing for HTTP2ReadIdleTimeout and closes it if the ping is not
+	// answered within HTTP2PingTimeout, so the next request dials a new one.
+	if cfg.HTTP2ReadIdleTimeout > 0 {
+		transport.HTTP2 = &http.HTTP2Config{
+			SendPingTimeout: cfg.HTTP2ReadIdleTimeout,
+			PingTimeout:     cfg.HTTP2PingTimeout,
+		}
+	}
+
+	return transport
+}
+
 func (exp *httpExporter) Capabilities() consumer.Capabilities {
 	return consumer.Capabilities{MutatesData: false}
 }
@@ -116,16 +146,7 @@ func (exp *httpExporter) Start(ctx context.Context, _ component.Host) error {
 		return fmt.Errorf("load Google credentials: %w", err)
 	}
 
-	exp.transport = &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		ForceAttemptHTTP2:     true,
-		MaxIdleConns:          defaultHTTPClientMaxIdleConns,
-		MaxIdleConnsPerHost:   defaultHTTPClientMaxIdleConnsPerHost,
-		IdleConnTimeout:       defaultHTTPClientIdleConnTimeout,
-		TLSHandshakeTimeout:   defaultHTTPClientTLSHandshakeTimeout,
-		ExpectContinueTimeout: defaultHTTPClientExpectContinueTimeout,
-		ResponseHeaderTimeout: exp.cfg.HTTPResponseHeaderTimeout,
-	}
+	exp.transport = newHTTPTransport(exp.cfg)
 
 	exp.client = &http.Client{
 		Transport: &oauth2.Transport{

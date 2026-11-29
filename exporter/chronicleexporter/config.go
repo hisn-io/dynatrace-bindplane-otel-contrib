@@ -131,6 +131,15 @@ type Config struct {
 
 	// HTTPResponseHeaderTimeout is the timeout for the HTTP response headers when using the HTTPS protocol.
 	HTTPResponseHeaderTimeout time.Duration `mapstructure:"http_response_header_timeout"`
+
+	// HTTP2ReadIdleTimeout is the time after which a health check using an HTTP/2 ping frame is
+	// carried out if no frame was received on the connection. A value of 0 disables the health check.
+	// Only applies to HTTPS protocol.
+	HTTP2ReadIdleTimeout time.Duration `mapstructure:"http2_read_idle_timeout"`
+
+	// HTTP2PingTimeout is the time after which the connection is closed if the response to the
+	// health check ping was not received. Only applies to HTTPS protocol.
+	HTTP2PingTimeout time.Duration `mapstructure:"http2_ping_timeout"`
 }
 
 // Validate checks if the configuration is valid.
@@ -180,6 +189,12 @@ func (cfg *Config) Validate() error {
 		}
 		if cfg.HTTPResponseHeaderTimeout <= 0 {
 			return errors.New("positive HTTP response header timeout is required when protocol is https")
+		}
+		if cfg.HTTP2ReadIdleTimeout < 0 {
+			return errors.New("HTTP/2 read idle timeout must not be negative when protocol is https")
+		}
+		if cfg.HTTP2ReadIdleTimeout > 0 && cfg.HTTP2PingTimeout <= 0 {
+			return errors.New("positive HTTP/2 ping timeout is required when the HTTP/2 read idle timeout is set")
 		}
 
 		return nil

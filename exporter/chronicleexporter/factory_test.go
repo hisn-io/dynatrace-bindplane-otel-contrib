@@ -37,6 +37,8 @@ func Test_createDefaultConfig(t *testing.T) {
 		BatchRequestSizeLimitGRPC: defaultBatchRequestSizeLimitGRPC,
 		BatchRequestSizeLimitHTTP: defaultBatchRequestSizeLimitHTTP,
 		HTTPResponseHeaderTimeout: defaultHTTPResponseHeaderTimeout,
+		HTTP2ReadIdleTimeout:      defaultHTTP2ReadIdleTimeout,
+		HTTP2PingTimeout:          defaultHTTP2PingTimeout,
 	}
 
 	actual := createDefaultConfig()

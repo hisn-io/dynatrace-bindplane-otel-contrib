@@ -52,6 +52,8 @@ The exporter can be configured using the following fields:
 | `batch_request_size_limit_http` | int               | `4000000`                              | `false`  | The maximum size, in bytes, allowed for an HTTPS batch creation request.                                                                                                                 |
 | `log_errored_payloads`          | bool              | `false`                                | `false`  | Whether to log payloads that fail to send. Useful for debugging.                                                                                                                         |
 | `http_response_header_timeout`  | duration          | `10s`                                  | `false`  | The amount of time to wait for the HTTP response headers after sending requests to Chronicle. Only applies to `https` protocol.                                                          |
+| `http2_read_idle_timeout`       | duration          | `30s`                                  | `false`  | If no frame is received on an HTTP/2 connection for this amount of time, a ping is sent to check that the connection is still alive. Set to `0` to disable the health check. Only applies to `https` protocol.  |
+| `http2_ping_timeout`            | duration          | `15s`                                  | `false`  | The amount of time to wait for the response to the health check ping before the connection is closed and a new one is opened. Only applies to `https` protocol.                          |
 
 ### Log Type
 
